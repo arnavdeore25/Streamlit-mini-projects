@@ -1,6 +1,6 @@
 import sqlite3
 
-import datetime
+from datetime import date, datetime, time
 import pandas as pd
 import matplotlib.pyplot as plt
 import streamlit as st
@@ -529,3 +529,154 @@ elif page == "Inventory Management":
                 st.error(f"Database error: {error}")
     else:
         st.info("No menu items found.")
+
+
+# sales reports and analysis
+
+elif page == "Sales Reports":
+    st.header("Sales Reports")
+
+    min_date_row = read_query("select min(date(order_date)) as min_date from orders")
+    max_date_row = read_query("select max(date(order_date)) as max_date from orders")
+    min_date_value = min_date_row.iloc[0]["min_date"]
+    max_date_value = max_date_row.iloc[0]["max_date"]
+
+    if min_date_value and max_date_value:
+        min_date = date.fromisoformat(min_date_value)
+        max_date = date.fromisoformat(max_date_value)
+    else:
+        min_date = date.today()
+        max_date = date.today()
+
+    selected_range = st.date_input(
+        "Select Date Range",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date,
+    )
+
+    if isinstance(selected_range, tuple) and len(selected_range) == 2:
+        start_date, end_date = selected_range
+    else:
+        start_date = end_date = selected_range
+
+    start_text = start_date.isoformat()
+    end_text = end_date.isoformat()
+
+    filtered_orders = read_query(
+        "select * from orders where date(order_date) between ? and ?",
+        (start_text, end_text),
+    )
+    completed_orders = filtered_orders[
+        filtered_orders["status"] == "Completed"
+    ] if not filtered_orders.empty else filtered_orders
+
+    net_revenue = float(completed_orders["final_amount"].sum()) if not completed_orders.empty else 0.0
+    completed_count = len(completed_orders)
+    average_value = net_revenue / completed_count if completed_count else 0.0
+
+    low_critical = read_query(
+        "select count(*) as item_count from menu where stock between 1 and 10"
+    ).iloc[0]["item_count"]
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Total Net Revenue", money(net_revenue))
+    k2.metric("Completed Orders", completed_count)
+    k3.metric("Average Order Value", money(average_value))
+    k4.metric("Low / Critical Stock", int(low_critical))
+
+
+    gross_by_category = read_query(
+        "select m.category, sum(od.subtotal) as gross_sales "
+        "from order_details od "
+        "join orders o on od.order_id = o.order_id "
+        "join menu m on od.item_id = m.item_id "
+        "where o.status = 'Completed' and date(o.order_date) between ? and ? "
+        "group by m.category order by gross_sales desc",
+        (start_text, end_text),
+    )
+
+    daily_sales = read_query(
+        "select date(order_date) as sales_date, sum(final_amount) as net_sales "
+        "from orders where status = 'Completed' "
+        "and date(order_date) between ? and ? "
+        "group by date(order_date) order by sales_date",
+        (start_text, end_text),
+    )
+
+    status_distribution = read_query(
+        "select status, count(*) as order_count from orders "
+        "where date(order_date) between ? and ? group by status",
+        (start_text, end_text),
+    )
+
+    best_sellers = read_query(
+        "select m.item_name, sum(od.quantity) as quantity_sold "
+        "from order_details od "
+        "join orders o on od.order_id = o.order_id "
+        "join menu m on od.item_id = m.item_id "
+        "where o.status = 'Completed' and date(o.order_date) between ? and ? "
+        "group by m.item_id, m.item_name "
+        "order by quantity_sold desc limit 5",
+        (start_text, end_text),
+    )
+
+    chart1, chart2 = st.columns(2)
+    with chart1:
+        st.subheader("Gross Sales by Category")
+        if not gross_by_category.empty:
+            st.bar_chart(gross_by_category.set_index("category")["gross_sales"])
+        else:
+            st.info("No completed sales in this date range.")
+
+    with chart2:
+        st.subheader("Daily Net Sales")
+        if not daily_sales.empty:
+            daily_sales["sales_date"] = pd.to_datetime(daily_sales["sales_date"])
+            st.line_chart(daily_sales.set_index("sales_date")["net_sales"])
+        else:
+            st.info("No daily sales data in this date range.")
+
+    st.subheader("Completed vs Cancelled Orders")
+    if not status_distribution.empty:
+        st.dataframe(status_distribution, use_container_width=True, hide_index=True)
+        fig, ax = plt.subplots()
+        ax.pie(
+            status_distribution["order_count"],
+            labels=status_distribution["status"],
+            autopct="%1.1f%%",
+            startangle=90,
+        )
+        ax.axis("equal")
+        st.pyplot(fig)
+        plt.close(fig)
+    else:
+        st.info("No orders found in this date range.")
+
+    st.subheader("Top 5 Best-Selling Items")
+    st.dataframe(best_sellers, use_container_width=True, hide_index=True)
+
+    st.subheader("Download Sales Report")
+    report_df = read_query(
+        "select o.order_id, o.customer_name, o.order_date, "
+        "o.total_amount, o.discount, o.final_amount, o.status, "
+        "m.item_name, od.quantity, od.unit_price, od.subtotal "
+        "from orders o "
+        "left join order_details od on o.order_id = od.order_id "
+        "left join menu m on od.item_id = m.item_id "
+        "where date(o.order_date) between ? and ? "
+        "order by o.order_id",
+        (start_text, end_text),
+    )
+    csv_data = report_df.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        "Download CSV Report",
+        data=csv_data,
+        file_name=f"cafe_sales_report_{start_text}_to_{end_text}.csv",
+        mime="text/csv",
+    )
+
+
+st.sidebar.divider()
+st.sidebar.caption("Smart Café Management System | Python + Streamlit + SQLite")
+
