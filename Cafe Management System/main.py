@@ -470,3 +470,62 @@ elif page == "Order History":
                 except sqlite3.Error as error:
                     st.error(f"Database error: {error}")
 
+# inventory mgmt
+
+elif page == "Inventory Management":
+    st.header("Inventory Management")
+    inventory_df = get_menu().copy()
+
+    if not inventory_df.empty:
+        inventory_df["status"] = inventory_df["stock"].apply(get_stock_status)
+
+        category_options = ["All"] + sorted(inventory_df["category"].unique().tolist())
+        status_options = [
+            "All", "Out of Stock", "Critical Stock", "Low Stock", "Sufficient Stock"
+        ]
+        col1, col2 = st.columns(2)
+        category_choice = col1.selectbox("Filter by Category", category_options)
+        status_choice = col2.selectbox("Filter by Stock Status", status_options)
+
+        filtered = inventory_df.copy()
+        if category_choice != "All":
+            filtered = filtered[filtered["category"] == category_choice]
+        if status_choice != "All":
+            filtered = filtered[filtered["status"] == status_choice]
+
+        def colour_stock(row):
+            colours = {
+                "Out of Stock": "background-color: #FEE2E2; color: #991B1B;",
+                "Critical Stock": "background-color: #FFEDD5; color: #9A3412;",
+                "Low Stock": "background-color: #FEF3C7; color: #92400E;",
+                "Sufficient Stock": "background-color: #DCFCE7; color: #166534;",
+            }
+
+            return [colours.get(row["status"], "color: #E5E7EB;")] * len(row)
+
+        st.dataframe(
+            filtered.style.apply(colour_stock, axis=1),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        st.subheader("Restock an Item")
+        selected_restock = st.selectbox(
+            "Select Item",
+            inventory_df["item_id"].tolist(),
+            format_func=lambda x: f"{x} - {inventory_df.loc[inventory_df.item_id == x, 'item_name'].iloc[0]}",
+        )
+        restock_quantity = st.number_input("Quantity to Add", min_value=1, step=1)
+        if st.button("Add Stock"):
+            try:
+                with get_connection() as conn:
+                    conn.execute(
+                        "update menu set stock = stock + ? where item_id = ?",
+                        (int(restock_quantity), int(selected_restock)),
+                    )
+                st.success("Stock updated successfully.")
+                st.rerun()
+            except sqlite3.Error as error:
+                st.error(f"Database error: {error}")
+    else:
+        st.info("No menu items found.")
