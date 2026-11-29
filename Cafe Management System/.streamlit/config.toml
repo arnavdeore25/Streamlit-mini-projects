@@ -1,0 +1,12 @@
+[theme]
+base = "light"
+primaryColor = "#4A7C59"              # Matcha Green
+backgroundColor = "#F7F3EB"           # Oat Milk Cream
+secondaryBackgroundColor = "#E6DEC8"  # Toasted Almond
+textColor = "#2B2623"                 # Charcoal Espresso
+font = "Courier Prime"
+
+[[theme.fontFaces]]
+family = "Courier Prime"
+url = "https://fonts.gstatic.com/s/courierprime/v9/u-450q2lgwslOqpF_6gQ8kELaw9pWt_-.woff2"
+weight = 400
