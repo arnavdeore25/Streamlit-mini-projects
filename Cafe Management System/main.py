@@ -1,6 +1,6 @@
 import sqlite3
 
-from datetime import date, datetime, time
+from datetime import date, datetime
 import pandas as pd
 import matplotlib.pyplot as plt
 import streamlit as st
