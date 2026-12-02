@@ -65,24 +65,27 @@ div[data-testid="stMarkdownContainer"] div[style*="font-size: 12px"] {
   letter-spacing: .06em; font-weight: 600; color: #AEB8CA !important; font-size: 12.5px !important;
 }
 
-/* Radio groups become pill selectors */
+/* Restore native circular radio buttons */
 div[data-testid="stRadio"] label[data-baseweb="radio"] {
-  background: var(--card); border: 1px solid var(--line);
-  border-radius: 999px; padding: 6px 16px; cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-div[data-testid="stRadio"] label[data-baseweb="radio"]:hover { border-color: var(--accent); }
-div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child { display: none; }
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) {
-  background: var(--accent); border-color: var(--accent);
-}
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p {
-  color: var(--accent-ink) !important; font-weight: 600;
-}
-section[data-testid="stSidebar"] div[data-testid="stRadio"] label[data-baseweb="radio"] {
-  padding: 5px 12px;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 6px 10px !important;
+    cursor: pointer;
 }
 
+/* Show radio circles */
+div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* Selected option */
+div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p {
+    color: var(--accent) !important;
+    font-weight: 700 !important;
+}
 /* Chart cards */
 div[data-testid="stVerticalBlockBorderWrapper"] {
   background: var(--card);
