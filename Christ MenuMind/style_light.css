@@ -272,3 +272,29 @@ label:has(input[role="switch"]) > div:first-of-type > div {
     background: #FFFFFF !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, .35);
 }
+
+
+/* Restore native circular radio indicators in Light Theme */
+div[data-testid="stRadio"] label[data-baseweb="radio"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+}
+
+div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+}
+
+div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) {
+    background: transparent !important;
+}
+
+div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p {
+    color: #16866A !important;
+    font-weight: 700 !important;
+}
